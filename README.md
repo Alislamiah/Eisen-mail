@@ -212,7 +212,7 @@ footer{text-align:center;color:#8195b1;padding:16px;font-size:11px}
   </div>
   <div class="header-right">
     <div id="headerUser">البريد المستقل من Alislamiah</div>
-    <a class="gemalot-btn" href="https://mohamedmadoui5195.github.io/Gemalot/" target="_blank" rel="noopener" title="Ask Gemalot">
+    <a class="gemalot-btn" href="https://Alislamiah.github.io/Gemalot/" target="_blank" rel="noopener" title="Ask Gemalot">
       <span class="star">✦</span>
       <span class="label">Ask Gemalot</span>
     </a>
