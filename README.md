@@ -211,7 +211,7 @@ footer{text-align:center;color:#8195b1;padding:16px;font-size:11px}
     <div>Eisen <span>Mail</span></div>
   </div>
   <div class="header-right">
-    <div id="headerUser">البريد المستقل من Alislamiah</div>
+    <div id="headerUser">Alislamiah Eisen mail</div>
     <a class="gemalot-btn" href="https://Alislamiah.github.io/Gemalot/" target="_blank" rel="noopener" title="Ask Gemalot">
       <span class="star">✦</span>
       <span class="label">Ask Gemalot</span>
@@ -231,7 +231,7 @@ footer{text-align:center;color:#8195b1;padding:16px;font-size:11px}
       </div>
       <div id="loginForm">
         <label for="loginEmail">عنوان البريد</label>
-        <input id="loginEmail" type="email" placeholder="name@eisen.local" autocomplete="username">
+        <input id="loginEmail" type="email" placeholder="name@Eisen-mail" autocomplete="username">
         <label for="loginPassword">كلمة المرور</label>
         <input id="loginPassword" type="password" autocomplete="current-password">
         <button class="full btn" onclick="login()">دخول إلى البريد</button>
