@@ -107,7 +107,11 @@ footer{text-align:center;color:#8195b1;padding:16px;font-size:11px}
 <label for="mailBody">نص الرسالة</label><textarea id="mailBody" maxlength="50000" placeholder="اكتب رسالتك هنا..."></textarea>
 <button class="full btn" onclick="sendMessage()">إرسال الرسالة</button></div>
 
-<div id="page-plans" class="card hidden"><h2>💎 مساحة التخزين</h2>
+<div id="page-plans" class="card hidden">
+<h1 style="text-align:center">Alislamiah One Sub</h1>
+<p class="muted" style="text-align:center">اشتراك واحد لكل خدمات Alislamiah</p>
+<div id="paymentMethodBox"></div>
+<h2>💎 مساحة التخزين</h2>
 <div class="row" style="margin-bottom:12px">
 <div class="stat"><strong id="usedSpace">0 MB</strong><span>المستخدم التقريبي</span></div>
 <div class="stat"><strong id="totalSpace">100 MB</strong><span>المساحة الحالية</span></div></div>
@@ -247,7 +251,7 @@ async function enterApp(fbUser){
   const name=sub.name||fbUser.displayName||(email?email.split("@")[0]:"User");
   currentUser={uid:fbUser.uid,email,name,plan:sub.plan||"free",
     createdAt:sub.createdAt?.toDate?.()?.toISOString?.()||new Date().toISOString(),
-    usedBytes:Number(sub.usedBytes)||0};
+    usedBytes:Number(sub.usedBytes)||0,paymentAccountId:sub.paymentAccountId||null,paymentAccountNumber:sub.paymentAccountNumber||null};
   try{await setDoc(doc(fdb,"users",fbUser.uid,"meta","session"),
     {app:"eisenmail",email,lastSeen:serverTimestamp()},{merge:true});}catch(_){}
   $("headerUser").textContent=email;
@@ -274,7 +278,7 @@ window.openPage=function openPage(p){
   if(!currentUser) return;
   currentPage=p; hidePages(); $("page-"+p)?.classList.remove("hidden"); setNavActive(p);
   if(p==="inbox"||p==="sent") renderMessages(p);
-  if(p==="plans"){drawPlans("userPlans",true);refreshQuota();
+  if(p==="plans"){drawPlans("userPlans",true);refreshQuota();renderPaymentMethod();
     $("plansPanel")?.classList.add("hidden");
     if($("plansToggleBtn"))$("plansToggleBtn").textContent="عرض باقات التخزين ▼";}
   if(p==="settings") renderAccount();
@@ -387,7 +391,7 @@ window.buyPlan=async function buyPlan(id,months){
   if(!price)return;
   if(!confirm(`شراء ${p.name} (${p.label}) لمدة ${months} أشهر مقابل ${price} $؟\nسيتم الخصم من Alislamiah Credit Card.`))return;
   try{
-    const accountRef=doc(fdb,"accounts",currentUser.uid);
+    const accountRef=doc(fdb,"accounts",currentUser.paymentAccountId||currentUser.uid);
     let newBalance=null;
     await runTransaction(fdb,async tx=>{
       const acc=await tx.get(accountRef);
@@ -399,7 +403,7 @@ window.buyPlan=async function buyPlan(id,months){
       tx.update(accountRef,{balance:newBalance,updatedAt:serverTimestamp()});
     });
     try{
-      await addDoc(collection(fdb,"accounts",currentUser.uid,"transactions"),{
+      await addDoc(collection(fdb,"accounts",currentUser.paymentAccountId||currentUser.uid,"transactions"),{
         type:"expense",amount:price,currency:"USD",
         note:"Eisen Mail — "+p.name+" ("+p.label+") — "+months+" أشهر",
         app:"eisenmail",planId:p.id,months,createdAt:serverTimestamp()});
@@ -408,7 +412,7 @@ window.buyPlan=async function buyPlan(id,months){
     expires.setMonth(expires.getMonth()+months);
     const payload={plan:p.id,planName:p.name,storageGB:p.gb,price,status:"active",
       email:currentUser.email,name:currentUser.name,months,
-      gemalot:p.gemalot,daily:p.daily,
+      gemalot:p.gemalot,daily:p.daily,paymentAccountId:currentUser.paymentAccountId||currentUser.uid,paymentAccountNumber:currentUser.paymentAccountNumber||null,
       expiresAt:Timestamp.fromDate(expires),
       purchasedAt:serverTimestamp(),updatedAt:serverTimestamp()};
     await setDoc(doc(fdb,"users",currentUser.uid,"meta","eisenmail"),payload,{merge:true});
@@ -417,6 +421,61 @@ window.buyPlan=async function buyPlan(id,months){
     drawPlans("userPlans",true);refreshQuota();renderAccount();
     alert("تم تفعيل "+p.name+" لمدة "+months+" أشهر. الرصيد المتبقي: "+newBalance+" $");
   }catch(e){alert(e.message||String(e));}
+};
+
+
+// ---------- Add payment method: Alislamiah Credit Card ----------
+async function renderPaymentMethod(){
+  const box=$("paymentMethodBox"); if(!box||!currentUser) return;
+  let hasCard=!!currentUser.paymentAccountId;
+  if(!hasCard){
+    try{ const snap=await getDoc(doc(fdb,"accounts",currentUser.uid)); hasCard=snap.exists(); }catch(_){}
+  }
+  if(hasCard){
+    box.innerHTML=`<div class="notice success">💳 Alislamiah Credit Card مضيفة${currentUser.paymentAccountNumber?" · "+esc(currentUser.paymentAccountNumber):""}</div>`;
+    return;
+  }
+  box.innerHTML=`
+  <button type="button" class="full btn" onclick="togglePaymentForm()">Add payment method 💳</button>
+  <div id="paymentForm" class="hidden">
+    <p class="muted" style="margin-top:10px">أضف بطاقتك Alislamiah Credit Card 💳</p>
+    <label for="cardAccountNumber">رقم الحساب</label>
+    <input id="cardAccountNumber" type="text" inputmode="numeric" autocomplete="off" placeholder="رقم الحساب">
+    <label for="cardPassword">كلمة المرور</label>
+    <input id="cardPassword" type="password" autocomplete="current-password" placeholder="كلمة المرور">
+    <button type="button" class="full btn" onclick="addPaymentMethod()">إضافة البطاقة</button>
+    <div id="paymentMessage" class="notice hidden"></div>
+  </div>`;
+}
+window.renderPaymentMethod=renderPaymentMethod;
+window.togglePaymentForm=function togglePaymentForm(){
+  $("paymentForm")?.classList.toggle("hidden");
+};
+window.addPaymentMethod=async function addPaymentMethod(){
+  const number=$("cardAccountNumber").value.trim();
+  const pass=$("cardPassword").value;
+  const msg=$("paymentMessage");
+  const show=(t,type="")=>{msg.className="notice "+type;msg.textContent=t;msg.classList.remove("hidden");};
+  if(!number||!pass) return show("أدخل رقم الحساب وكلمة المرور.","error");
+  try{
+    let found=null;
+    for(const field of ["accountNumber","number","cardNumber","account"]){
+      const snap=await getDocs(query(collection(fdb,"accounts"),where(field,"==",number)));
+      if(!snap.empty){ found=snap.docs[0]; break; }
+      const snapNum=await getDocs(query(collection(fdb,"accounts"),where(field,"==",Number(number))));
+      if(!snapNum.empty){ found=snapNum.docs[0]; break; }
+    }
+    if(!found) return show("رقم الحساب غير موجود.","error");
+    const d=found.data();
+    const cardPass=d.password??d.pass??d.cardPassword;
+    if(cardPass!==undefined && String(cardPass)!==pass) return show("كلمة المرور غير صحيحة.","error");
+    currentUser.paymentAccountId=found.id;
+    currentUser.paymentAccountNumber=number;
+    await setDoc(doc(fdb,"users",currentUser.uid,"meta","eisenmail"),
+      {paymentAccountId:found.id,paymentAccountNumber:number,updatedAt:serverTimestamp()},{merge:true});
+    show("تمت إضافة البطاقة بنجاح ✅","success");
+    renderPaymentMethod();
+  }catch(e){ show("تعذر إضافة البطاقة: "+(e.message||e),"error"); }
 };
 
 function renderAccount(){
