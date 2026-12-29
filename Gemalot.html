@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071225">
+<title>Gemalot — Eisen Mail</title>
+<style>
+:root{--bg:#06101f;--panel:#0c1b30;--panel2:#10243d;--line:#1d3552;--text:#edf5ff;--muted:#91a6bf;--blue:#3988ff;--cyan:#39d5e8;--green:#42d6a0;--red:#ff6d7d}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% -10%,#153d68 0,transparent 38%),radial-gradient(ellipse at 0 100%,#10294a 0,transparent 40%),var(--bg);color:var(--text);font-family:Inter,"Segoe UI",Tahoma,Arial,sans-serif;min-height:100vh}
+button,input,textarea,select{font:inherit}button{cursor:pointer;border:0}.app{max-width:1180px;margin:auto;padding:18px 20px 40px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0 22px;border-bottom:1px solid #ffffff12}.brand{display:flex;align-items:center;gap:12px}.logo{width:43px;height:43px;border-radius:14px;background:linear-gradient(140deg,#397fff,#26d4e6);display:grid;place-items:center;color:white;font-size:23px;font-weight:900;box-shadow:0 8px 28px #287fff45}.brand h1{font-size:20px;margin:0}.brand small{color:var(--muted)}.topright{display:flex;align-items:center;gap:10px}.user{font-size:12px;color:var(--muted);max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pill{border:1px solid #2d4b6b;background:#10243b;color:#b9d8ff;border-radius:30px;padding:8px 12px;font-size:12px}
+.layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:18px;padding-top:20px}.side,.main{background:linear-gradient(160deg,#0d1e34ed,#09172aed);border:1px solid var(--line);border-radius:20px;box-shadow:0 18px 50px #0003}.side{padding:16px;height:max-content}.side h3{font-size:13px;color:var(--muted);margin:5px 8px 12px}.mailbox{width:100%;text-align:right;background:transparent;color:#c4d5e9;padding:12px;border-radius:12px;margin:3px 0}.mailbox:hover,.mailbox.active{background:#173456;color:white}.mailbox span{float:left;color:var(--muted);font-size:11px}.side-note{margin-top:20px;padding:13px;background:#10243a;border:1px solid #24415f;border-radius:14px;color:var(--muted);font-size:12px;line-height:1.7}.side-note b{color:#d8eaff}.main{min-height:650px;padding:22px}.heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.heading h2{margin:0 0 7px;font-size:22px}.sub{color:var(--muted);font-size:13px;line-height:1.7}.status{font-size:11px;color:#8de8c4;background:#123b35;border:1px solid #1c6555;border-radius:20px;padding:7px 10px;white-space:nowrap}.context{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:20px 0}.field label{display:block;color:var(--muted);font-size:12px;margin:0 0 7px}.field input,.field select,.prompt{width:100%;background:#071426;border:1px solid #25415f;color:var(--text);border-radius:12px;padding:12px;outline:none}.field input:focus,.field select:focus,.prompt:focus{border-color:var(--blue);box-shadow:0 0 0 3px #3988ff20}.tools{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 18px}.tool{padding:9px 12px;border-radius:10px;background:#142a45;border:1px solid #28496b;color:#cde3ff;font-size:12px}.tool:hover{background:#1b3b61}.tool.active{background:#1d4b7c;border-color:#3988ff;color:white}.editor{background:#071426;border:1px solid #25415f;border-radius:15px;padding:13px}.editor-top{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:12px;margin-bottom:9px}.prompt{min-height:145px;resize:vertical;line-height:1.8;border:0;padding:4px;background:transparent}.actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}.primary{background:linear-gradient(110deg,#347cff,#16bcd5);color:white;font-weight:700;padding:11px 18px;border-radius:11px;box-shadow:0 8px 24px #2688ff30}.secondary{background:#142a45;color:#d4e6fa;border:1px solid #2b4969;padding:10px 14px;border-radius:10px}.output{margin-top:20px;border:1px solid #25415f;background:#09182a;border-radius:15px;overflow:hidden}.outhead{display:flex;align-items:center;justify-content:space-between;padding:12px 15px;border-bottom:1px solid #203a56;color:#c8ddf3;font-size:12px}.outbody{padding:17px;white-space:pre-wrap;line-height:1.9;color:#e3efff;min-height:90px}.empty{color:#7890aa;text-align:center;padding:35px 15px}.mail-list{margin-top:18px;display:grid;gap:9px}.mail{padding:13px;border:1px solid #24415f;background:#0a192b;border-radius:12px;text-align:right;color:var(--text);width:100%}.mail strong{display:block;margin-bottom:5px}.mail small{color:var(--muted)}.notice{margin-top:14px;padding:12px;border-radius:11px;background:#102b43;border:1px solid #285071;color:#b9d9f6;font-size:12px;line-height:1.7}.error{background:#3b1824;border-color:#743344;color:#ffc2cb}.hidden{display:none!important}.mobilebar{display:none}.foot{text-align:center;color:#617a96;font-size:11px;margin-top:18px}
+@media(max-width:780px){.app{padding:12px}.layout{grid-template-columns:1fr}.side{display:none}.main{padding:16px;min-height:600px}.heading h2{font-size:19px}.context{grid-template-columns:1fr}.topright .user{display:none}.mobilebar{display:flex;gap:7px;overflow:auto;padding:12px 0}.mobilebar .tool{white-space:nowrap}.actions{align-items:stretch;flex-direction:column}.actions button{width:100%}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="top">
+ <div class="brand"><div class="logo">✦</div><div><h1>Gemalot</h1><small>مساعدك الذكي داخل Eisen Mail</small></div></div>
+ <div class="topright"><span class="user" id="userEmail">جارٍ التحقق من الحساب…</span><span class="pill" id="planPill">Eisen Pro</span></div>
+</header>
+<div class="mobilebar">
+ <button class="tool active" data-mode="ask">✦ اسأل Gemalot</button><button class="tool" data-mode="summarize">تلخيص الرسائل</button><button class="tool" data-mode="reply">صياغة رد</button><button class="tool" data-mode="rewrite">تحسين الكتابة</button>
+</div>
+<div class="layout">
+<aside class="side">
+ <h3>GEMALOT TOOLS</h3>
+ <button class="mailbox active" data-mode="ask">✦ اسأل Gemalot <span>AI</span></button>
+ <button class="mailbox" data-mode="summarize">▤ تلخيص رسالة <span>SUM</span></button>
+ <button class="mailbox" data-mode="reply">↩ كتابة رد <span>REPLY</span></button>
+ <button class="mailbox" data-mode="rewrite">✎ تحسين الصياغة <span>EDIT</span></button>
+ <button class="mailbox" data-mode="translate">文 ترجمة رسالة <span>LANG</span></button>
+ <button class="mailbox" data-mode="extract">☑ استخراج المهام <span>TODO</span></button>
+ <div class="side-note"><b>متصل ببريدك</b><br>يمكنك اختيار رسالة من صندوق الوارد لتلخيصها أو إعداد رد عليها. تبقى الرسائل ضمن حسابك في Eisen Mail.</div>
+</aside>
+<main class="main">
+ <div class="heading"><div><h2 id="modeTitle">كيف يمكنني مساعدتك؟</h2><div class="sub" id="modeDesc">اسأل عن رسالة، اطلب تلخيصًا، أو جهّز ردًا احترافيًا دون مغادرة بريدك.</div></div><span class="status" id="connectionStatus">● التحقق من الاشتراك</span></div>
+ <div class="context">
+  <div class="field"><label for="mailSelect">رسالة من بريدك (اختياري)</label><select id="mailSelect"><option value="">— اختر رسالة —</option></select></div>
+  <div class="field"><label for="language">لغة النتيجة</label><select id="language"><option value="ar">العربية</option><option value="en">English</option><option value="fr">Français</option></select></div>
+ </div>
+ <div class="tools" id="quickTools"><button class="tool active" data-mode="ask">اسأل عن البريد</button><button class="tool" data-mode="summarize">لخّص الرسالة</button><button class="tool" data-mode="reply">اكتب ردًا</button><button class="tool" data-mode="rewrite">حسّن النص</button><button class="tool" data-mode="translate">ترجم</button><button class="tool" data-mode="extract">استخرج المهام</button></div>
+ <div class="editor">
+  <div class="editor-top"><span id="promptLabel">اكتب طلبك إلى Gemalot</span><span>Gemalot Assistant</span></div>
+  <textarea id="prompt" class="prompt" placeholder="مثال: لخّص هذه الرسالة في نقاط، واذكر المطلوب مني والموعد النهائي إن وجد…"></textarea>
+  <div class="actions"><button class="secondary" id="clearBtn">مسح</button><button class="primary" id="runBtn">✦ تنفيذ الطلب</button></div>
+ </div>
+ <section class="output">
+  <div class="outhead"><span>✦ نتيجة Gemalot</span><div><button class="secondary" id="copyBtn">نسخ</button> <button class="secondary" id="insertBtn">إدراج في رسالة جديدة</button></div></div>
+  <div class="outbody" id="result"><div class="empty">ستظهر إجابة Gemalot هنا.</div></div>
+ </section>
+ <div class="notice" id="notice">ملاحظة: يلزم ربط عنوان API الخاص بخدمة Gemalot AI لتوليد إجابات الذكاء الاصطناعي. واجهة الصفحة وقراءة رسائل Eisen Mail تعملان عبر Firebase.</div>
+ <div class="mail-list" id="recentList"></div>
+</main>
+</div>
+<div class="foot">Gemalot · Alislamiah · يعمل مع حساب Eisen Mail</div>
+</div>
+<script type="module">
+import {initializeApp,getApps} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-app.js";
+import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-auth.js";
+import {getFirestore,collection,query,where,getDocs,doc,getDoc} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js";
+
+const firebaseConfig={
+ apiKey:"AIzaSyBrv1ky0Br5nLb68uvdXE3o6QdzTKpIU4g",
+ authDomain:"alislamiah-ai-34202.firebaseapp.com",
+ projectId:"alislamiah-ai-34202",
+ storageBucket:"alislamiah-ai-34202.firebasestorage.app",
+ messagingSenderId:"683051452829",
+ appId:"1:683051452829:web:e96e40422c7f31e563c774",
+ measurementId:"G-LFQLND010S"
+};
+// ضع هنا رابط API الفعلي لخدمة Gemalot. لا تضع مفتاحًا سريًا في كود المتصفح.
+const GEMALOT_API_URL="https://YOUR-GEMALOT-API-ENDPOINT/api/gemalot";
+const app=getApps().length?getApps()[0]:initializeApp(firebaseConfig);
+const auth=getAuth(app),db=getFirestore(app);
+const $=id=>document.getElementById(id);
+let user=null,mode="ask",emails=[];
+
+const modes={
+ ask:["كيف يمكنني مساعدتك؟","اسأل عن رسالة أو اطلب مساعدة في تنظيم مراسلاتك.","اكتب طلبك إلى Gemalot","مثال: استخرج أهم المعلومات من الرسالة وحدد ما يجب أن أفعله."],
+ summarize:["تلخيص الرسائل","احصل على ملخص واضح مع أهم النقاط والتواريخ والطلبات.","ما الذي تريد تلخيصه؟","لخّص الرسالة في نقاط قصيرة مع إبراز المواعيد."],
+ reply:["كتابة رد احترافي","أنشئ ردًا مناسبًا اعتمادًا على محتوى الرسالة المحددة.","ما نبرة الرد المطلوبة؟","اكتب ردًا مهذبًا ومختصرًا يؤكد استلام الرسالة."],
+ rewrite:["تحسين الكتابة","حسّن الوضوح والنبرة والقواعد مع الحفاظ على المعنى.","ألصق النص الذي تريد تحسينه","اجعل النص أكثر احترافية ووضوحًا دون تغيير المعنى."],
+ translate:["ترجمة الرسالة","ترجم محتوى الرسالة إلى اللغة المحددة.","تعليمات الترجمة (اختياري)","ترجم النص ترجمة طبيعية مع الحفاظ على الأسماء والتواريخ."],
+ extract:["استخراج المهام","استخرج الإجراءات المطلوبة والمسؤوليات والمواعيد النهائية.","ما الذي تريد استخراجه؟","استخرج قائمة مهام مع المواعيد والأشخاص المذكورين."]
+};
+function setMode(m){mode=m;const x=modes[m];$("modeTitle").textContent=x[0];$("modeDesc").textContent=x[1];$("promptLabel").textContent=x[2];$("prompt").placeholder=x[3];document.querySelectorAll("[data-mode]").forEach(b=>b.classList.toggle("active",b.dataset.mode===m));}
+document.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>setMode(b.dataset.mode)));
+function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function showNotice(t,error=false){$("notice").textContent=t;$("notice").classList.toggle("error",error);}
+function selectedMail(){return emails.find(x=>x.id===$("mailSelect").value)||null;}
+async function loadEmails(){
+ const q=query(collection(db,"eisen_messages"),where("to","==",user.email));
+ const snap=await getDocs(q);emails=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.date||"").localeCompare(String(a.date||"")));
+ $("mailSelect").innerHTML='<option value="">— اختر رسالة —</option>'+emails.map(m=>`<option value="${escapeHtml(m.id)}">${escapeHtml(m.subject||"(بدون موضوع)")} — ${escapeHtml(m.from||"")}</option>`).join("");
+ $("recentList").innerHTML=emails.slice(0,5).map(m=>`<button class="mail" data-id="${escapeHtml(m.id)}"><strong>${escapeHtml(m.subject||"(بدون موضوع)")}</strong><small>من: ${escapeHtml(m.from||"")} · ${escapeHtml(m.date?new Date(m.date).toLocaleString("ar"):"")}</small></button>`).join("");
+ $("recentList").querySelectorAll("[data-id]").forEach(b=>b.addEventListener("click",()=>{$("mailSelect").value=b.dataset.id;setMode("summarize");$("prompt").focus();}));
+}
+async function checkPlan(fbUser){
+ let snap=await getDoc(doc(db,"users",fbUser.uid,"meta","eisenmail"));
+ if(!snap.exists())snap=await getDoc(doc(db,"accounts",fbUser.uid,"subscriptions","eisenmail"));
+ const d=snap.exists()?snap.data():{},p=d.plan||"free";let expired=false;
+ if(d.expiresAt?.toDate)expired=d.expiresAt.toDate().getTime()<Date.now();
+ return {plan:p,allowed:["pro","extra","ultra"].includes(p)&&!expired&&(d.status||"active")==="active"};
+}
+onAuthStateChanged(auth,async fbUser=>{
+ if(!fbUser){showNotice("يجب تسجيل الدخول إلى Eisen Mail أولًا. سيتم إعادتك إلى صفحة البريد.",true);setTimeout(()=>location.href="index.html",1800);return;}
+ user={uid:fbUser.uid,email:(fbUser.email||"").toLowerCase()};
+ $("userEmail").textContent=user.email;
+ try{
+  const sub=await checkPlan(fbUser);$("planPill").textContent="Eisen "+sub.plan.toUpperCase();
+  if(!sub.allowed){$("connectionStatus").textContent="● الاشتراك غير مؤهل";showNotice("ميزة Gemalot متاحة لمشتركي Eisen Pro و Eisen Extra و Eisen Ultra فقط. سيتم نقلك إلى صفحة الباقات.",true);setTimeout(()=>location.href="index.html",2600);return;}
+  $("connectionStatus").textContent="● الحساب مؤهل";
+  await loadEmails();
+  showNotice("تم التحقق من حساب Eisen Mail واشتراك Gemalot. اختر رسالة أو اكتب طلبك.");
+ }catch(e){showNotice("تعذر التحقق من الحساب أو قراءة الرسائل: "+e.message,true);}
+});
+$("runBtn").addEventListener("click",async()=>{
+ if(!user)return;
+ const mail=selectedMail(),prompt=$("prompt").value.trim();
+ if(!prompt&&!mail&&mode!=="summarize")return showNotice("اكتب طلبك أو اختر رسالة أولًا.",true);
+ if(["summarize","reply","translate","extract"].includes(mode)&&!mail&&!prompt)return showNotice("اختر رسالة من القائمة أولًا.",true);
+ if(GEMALOT_API_URL.includes("YOUR-GEMALOT-API-ENDPOINT"))return showNotice("الواجهة جاهزة، لكن خدمة الذكاء الاصطناعي لم تُربط بعد. عيّن GEMALOT_API_URL إلى عنوان API الحقيقي في الكود.",true);
+ const btn=$("runBtn");btn.disabled=true;btn.textContent="جارٍ التفكير…";$("result").textContent="Gemalot يعالج طلبك…";
+ try{
+  const response=await fetch(GEMALOT_API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+   user:{uid:user.uid,email:user.email},task:mode,prompt,language:$("language").value,
+   email:mail?{from:mail.from,to:mail.to,subject:mail.subject,body:mail.body,date:mail.date}:null
+  })});
+  if(!response.ok)throw new Error("HTTP "+response.status);
+  const data=await response.json();const answer=data.answer||data.output||data.text;
+  if(!answer)throw new Error("لم تُرجع الخدمة نصًا صالحًا.");
+  $("result").textContent=answer;showNotice("اكتملت المعالجة.");
+ }catch(e){$("result").textContent="تعذر الحصول على إجابة.";showNotice("فشل الاتصال بخدمة Gemalot: "+e.message,true);}
+ finally{btn.disabled=false;btn.textContent="✦ تنفيذ الطلب";}
+});
+$("clearBtn").onclick=()=>{$("prompt").value="";$("result").innerHTML='<div class="empty">ستظهر إجابة Gemalot هنا.</div>';};
+$("copyBtn").onclick=async()=>{const t=$("result").innerText;if(!t.trim())return;try{await navigator.clipboard.writeText(t);showNotice("تم نسخ النتيجة.");}catch(_){showNotice("تعذر النسخ؛ حدّد النص وانسخه يدويًا.",true);}};
+$("insertBtn").onclick=()=>{const t=$("result").innerText;if(!t.trim())return;sessionStorage.setItem("gemalot_mail_draft",t);location.href="index.html#compose";};
+</script>
+</body>
+</html>
