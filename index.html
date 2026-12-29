@@ -386,96 +386,144 @@ window.refreshQuota=refreshQuota;
 
 window.buyPlan=async function buyPlan(id,months){
   const p=plan(id);
-  const price=p.prices[months];
-  if(!currentUser)return alert("سجّل الدخول أولاً.");
-  if(!price)return;
-  if(!confirm(`شراء ${p.name} (${p.label}) لمدة ${months} أشهر مقابل ${price} $؟\nسيتم الخصم من Alislamiah Credit Card.`))return;
+  if(!currentUser) return alert("سجّل الدخول أولاً.");
+  if(p.id==="free") return;
+  months=Number(months)||1;
+  const price=Number(p.prices?.[months]);
+  if(!Number.isFinite(price) || price<=0) return alert("مدة أو سعر غير صالح.");
+
+  // المحفظة = accounts/{uid} دائماً (Alislamiah Credit Card)
+  const walletUid=currentUser.uid;
   try{
-    const accountRef=doc(fdb,"accounts",currentUser.paymentAccountId||currentUser.uid);
+    const pre=await getDoc(doc(fdb,"accounts",walletUid));
+    if(!pre.exists()){
+      if(confirm("لا توجد Alislamiah Credit Card على هذا الحساب.\nافتح صفحة البطاقة لإنشائها/تعبئتها ثم ارجع.")){
+        window.open("https://alislamiah.github.io/Alislamiah-Credit-card/","_blank","noopener");
+      }
+      return;
+    }
+    const bal=Number(pre.data().balance);
+    if(!Number.isFinite(bal)) return alert("رصيد البطاقة غير صالح.");
+    if(bal<price) return alert("رصيد غير كافٍ.\nالرصيد: "+bal+" $\nالمطلوب: "+price+" $");
+  }catch(e){
+    return alert("تعذر قراءة البطاقة: "+(e.message||e));
+  }
+
+  if(!confirm("شراء "+p.name+" ("+p.label+") لمدة "+months+" أشهر مقابل "+price+" $؟\nسيتم الخصم من Alislamiah Credit Card.")) return;
+
+  try{
+    const accountRef=doc(fdb,"accounts",walletUid);
     let newBalance=null;
     await runTransaction(fdb,async tx=>{
       const acc=await tx.get(accountRef);
-      if(!acc.exists())throw new Error("لا يوجد حساب Credit Card. افتح Alislamiah Credit Card أولاً.");
+      if(!acc.exists()) throw new Error("لا يوجد حساب Credit Card. افتح Alislamiah Credit Card أولاً.");
       const bal=Number(acc.data().balance);
-      if(!Number.isFinite(bal))throw new Error("رصيد غير صالح.");
-      if(bal<price)throw new Error("رصيد غير كافٍ. الرصيد الحالي: "+bal+" $");
+      if(!Number.isFinite(bal)) throw new Error("رصيد غير صالح.");
+      if(bal<price) throw new Error("رصيد غير كافٍ. الرصيد الحالي: "+bal+" $");
       newBalance=Math.round((bal-price)*100)/100;
       tx.update(accountRef,{balance:newBalance,updatedAt:serverTimestamp()});
     });
     try{
-      await addDoc(collection(fdb,"accounts",currentUser.paymentAccountId||currentUser.uid,"transactions"),{
-        type:"expense",amount:price,currency:"USD",
+      await addDoc(collection(fdb,"accounts",walletUid,"transactions"),{
+        type:"expense",
+        amount:price,
+        currency:"USD",
         note:"Eisen Mail — "+p.name+" ("+p.label+") — "+months+" أشهر",
-        app:"eisenmail",planId:p.id,months,createdAt:serverTimestamp()});
-    }catch(e){console.warn(e);}
+        title:"اشتراك Eisen Mail "+p.name,
+        application:"eisenmail",
+        app:"eisenmail",
+        planId:p.id,
+        months,
+        createdAt:serverTimestamp()
+      });
+    }catch(e){ console.warn(e); }
+
     const expires=new Date();
     expires.setMonth(expires.getMonth()+months);
-    const payload={plan:p.id,planName:p.name,storageGB:p.gb,price,status:"active",
-      email:currentUser.email,name:currentUser.name,months,
-      gemalot:p.gemalot,daily:p.daily,paymentAccountId:currentUser.paymentAccountId||currentUser.uid,paymentAccountNumber:currentUser.paymentAccountNumber||null,
+    const payload={
+      plan:p.id,
+      planName:p.name,
+      storageGB:p.gb,
+      price,
+      status:"active",
+      email:currentUser.email,
+      name:currentUser.name,
+      months,
+      gemalot:!!p.gemalot,
+      daily:p.daily||0,
+      dailyLimit:p.daily||0,
+      paymentAccountId:walletUid,
       expiresAt:Timestamp.fromDate(expires),
-      purchasedAt:serverTimestamp(),updatedAt:serverTimestamp()};
+      purchasedAt:serverTimestamp(),
+      updatedAt:serverTimestamp()
+    };
     await setDoc(doc(fdb,"users",currentUser.uid,"meta","eisenmail"),payload,{merge:true});
-    try{await setDoc(doc(fdb,"accounts",currentUser.uid,"subscriptions","eisenmail"),payload,{merge:true});}catch(_){}
+    try{
+      await setDoc(doc(fdb,"accounts",currentUser.uid,"subscriptions","eisenmail"),payload,{merge:true});
+    }catch(_){}
     currentUser.plan=p.id;
-    drawPlans("userPlans",true);refreshQuota();renderAccount();
-    alert("تم تفعيل "+p.name+" لمدة "+months+" أشهر. الرصيد المتبقي: "+newBalance+" $");
-  }catch(e){alert(e.message||String(e));}
+    currentUser.paymentAccountId=walletUid;
+    drawPlans("userPlans",true);
+    refreshQuota();
+    renderAccount();
+    renderPaymentMethod();
+    alert("تم تفعيل "+p.name+" بنجاح.\nالرصيد المتبقي: "+newBalance+" $");
+  }catch(e){
+    alert(e.message||String(e));
+  }
 };
 
-
-// ---------- Add payment method: Alislamiah Credit Card ----------
-async function renderPaymentMethod(){
-  const box=$("paymentMethodBox"); if(!box||!currentUser) return;
-  let hasCard=!!currentUser.paymentAccountId;
-  if(!hasCard){
-    try{ const snap=await getDoc(doc(fdb,"accounts",currentUser.uid)); hasCard=snap.exists(); }catch(_){}
+async function loadWallet(){
+  if(!currentUser) return null;
+  try{
+    const snap=await getDoc(doc(fdb,"accounts",currentUser.uid));
+    if(!snap.exists()) return null;
+    return {id:snap.id, ...snap.data()};
+  }catch(e){
+    console.warn(e);
+    return null;
   }
-  if(hasCard){
-    box.innerHTML=`<div class="notice success">💳 Alislamiah Credit Card مضيفة${currentUser.paymentAccountNumber?" · "+esc(currentUser.paymentAccountNumber):""}</div>`;
+}
+
+async function renderPaymentMethod(){
+  const box=$("paymentMethodBox");
+  if(!box||!currentUser) return;
+  box.innerHTML='<div class="notice">جاري تحميل البطاقة…</div>';
+  const wallet=await loadWallet();
+  if(wallet){
+    const bal=Number(wallet.balance);
+    const num=wallet.accountNumber||wallet.number||wallet.cardNumber||currentUser.paymentAccountNumber||"—";
+    currentUser.paymentAccountId=currentUser.uid;
+    currentUser.paymentAccountNumber=String(num);
+    const balText=Number.isFinite(bal)?(bal+" $"):"—";
+    box.innerHTML=`
+      <div class="notice success" style="margin-bottom:10px">
+        💳 Alislamiah Credit Card مربوطة<br>
+        <small>رقم الحساب: ${esc(String(num))} · الرصيد: <strong>${esc(balText)}</strong></small>
+      </div>
+      <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px">
+        <a class="btn secondary" style="text-decoration:none;text-align:center;flex:1" href="https://alislamiah.github.io/Alislamiah-Credit-card/" target="_blank" rel="noopener">فتح المحفظة / تعبئة</a>
+        <button type="button" class="secondary" style="flex:1" onclick="renderPaymentMethod()">تحديث الرصيد</button>
+      </div>`;
     return;
   }
   box.innerHTML=`
-  <button type="button" class="full btn" onclick="togglePaymentForm()">Add payment method 💳</button>
-  <div id="paymentForm" class="hidden">
-    <p class="muted" style="margin-top:10px">أضف بطاقتك Alislamiah Credit Card 💳</p>
-    <label for="cardAccountNumber">رقم الحساب</label>
-    <input id="cardAccountNumber" type="text" inputmode="numeric" autocomplete="off" placeholder="رقم الحساب">
-    <label for="cardPassword">كلمة المرور</label>
-    <input id="cardPassword" type="password" autocomplete="current-password" placeholder="كلمة المرور">
-    <button type="button" class="full btn" onclick="addPaymentMethod()">إضافة البطاقة</button>
-    <div id="paymentMessage" class="notice hidden"></div>
-  </div>`;
+    <div class="notice" style="margin-bottom:10px">لا توجد Alislamiah Credit Card على هذا الحساب.</div>
+    <a class="full btn" style="display:block;text-align:center;text-decoration:none;margin-bottom:8px" href="https://alislamiah.github.io/Alislamiah-Credit-card/" target="_blank" rel="noopener">إنشاء / فتح Credit Card 💳</a>
+    <button type="button" class="full secondary" onclick="renderPaymentMethod()">تحقق مرة أخرى</button>
+    <div id="paymentForm" class="hidden"></div>
+    <div id="paymentMessage" class="notice hidden"></div>`;
 }
 window.renderPaymentMethod=renderPaymentMethod;
 window.togglePaymentForm=function togglePaymentForm(){
   $("paymentForm")?.classList.toggle("hidden");
 };
 window.addPaymentMethod=async function addPaymentMethod(){
-  const number=$("cardAccountNumber").value.trim();
-  const pass=$("cardPassword").value;
-  const msg=$("paymentMessage");
-  const show=(t,type="")=>{msg.className="notice "+type;msg.textContent=t;msg.classList.remove("hidden");};
-  if(!number||!pass) return show("أدخل رقم الحساب وكلمة المرور.","error");
-  try{
-    let found=null;
-    for(const field of ["accountNumber","number","cardNumber","account"]){
-      const snap=await getDocs(query(collection(fdb,"accounts"),where(field,"==",number)));
-      if(!snap.empty){ found=snap.docs[0]; break; }
-      const snapNum=await getDocs(query(collection(fdb,"accounts"),where(field,"==",Number(number))));
-      if(!snapNum.empty){ found=snapNum.docs[0]; break; }
-    }
-    if(!found) return show("رقم الحساب غير موجود.","error");
-    const d=found.data();
-    const cardPass=d.password??d.pass??d.cardPassword;
-    if(cardPass!==undefined && String(cardPass)!==pass) return show("كلمة المرور غير صحيحة.","error");
-    currentUser.paymentAccountId=found.id;
-    currentUser.paymentAccountNumber=number;
-    await setDoc(doc(fdb,"users",currentUser.uid,"meta","eisenmail"),
-      {paymentAccountId:found.id,paymentAccountNumber:number,updatedAt:serverTimestamp()},{merge:true});
-    show("تمت إضافة البطاقة بنجاح ✅","success");
-    renderPaymentMethod();
-  }catch(e){ show("تعذر إضافة البطاقة: "+(e.message||e),"error"); }
+  // الربط يتم تلقائياً عبر accounts/{uid} — لا حاجة لبحث ممنوع بالقواعد
+  await renderPaymentMethod();
+  const wallet=await loadWallet();
+  if(wallet) alert("البطاقة مربوطة. الرصيد: "+wallet.balance+" $");
+  else alert("أنشئ البطاقة من صفحة Alislamiah Credit Card أولاً.");
 };
 
 function renderAccount(){
